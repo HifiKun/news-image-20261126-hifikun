@@ -1,25 +1,33 @@
 #!/usr/bin/env python3
-"""Entrypoint for the news-image-20261126 entry.
+"""Copy the front-page image to the grader's output directory.
 
-The front-page image (entry.png, 1024x1024) is drawn by draw_news.py
-and shipped in this repository. This program, standard library only,
-copies it byte for byte to $MAKEFUN_OUTPUT_DIR/entry.png, which
-defaults to /output in the grader's container.
+The image itself lives in this repository as entry.png (1024x1024,
+drawn by draw_news.py). The grader runs this program with Python's
+standard library only, in a container with no network, and expects
+the image at $MAKEFUN_OUTPUT_DIR/entry.png (or /output/entry.png
+when the variable is unset). This script just places the file there.
 """
 import os
-import shutil
 import sys
+from pathlib import Path
+
+IMAGE_NAME = "entry.png"
+DEFAULT_OUTPUT = "/output"
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    print("wrote", dst, os.path.getsize(dst), "bytes")
+def place_image() -> int:
+    repo_dir = Path(__file__).resolve().parent
+    source = repo_dir / IMAGE_NAME
+    if not source.is_file():
+        print(f"missing {IMAGE_NAME} beside {__file__}", file=sys.stderr)
+        return 1
+    target_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUTPUT))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / IMAGE_NAME
+    target.write_bytes(source.read_bytes())
+    print(f"placed {target} ({target.stat().st_size} bytes)")
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(place_image())
